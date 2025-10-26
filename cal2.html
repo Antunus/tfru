@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bank App - Income & Expense Tracker + Calculator</title>
+    <style>
+        :root{
+            --bg:#f5f7fb; --card:#fff; --accent:#ff6b6b; --accent2:#4ecca3;
+            --muted:#6b7280; --success:#16a34a; --danger:#ef4444;
+        }
+        *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial}
+        body{margin:0;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);padding:24px;color:#0f172a}
+        .wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 380px;gap:20px}
+        header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+        header h1{margin:0;font-size:18px}
+        .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(12,22,36,0.06)}
+        .bank{display:flex;flex-direction:column;gap:12px}
+        form.row{display:flex;gap:8px}
+        input[type="text"],input[type="number"],select{flex:1;padding:10px;border:1px solid #e6e9ef;border-radius:8px}
+        button{padding:10px 12px;border:0;border-radius:8px;background:linear-gradient(90deg,var(--accent2),#2dd4bf);color:#fff;cursor:pointer}
+        button.ghost{background:transparent;border:1px solid #e6e9ef;color:var(--muted)}
+        .totals{display:flex;gap:8px;align-items:center}
+        .stat{flex:1;padding:12px;border-radius:8px;background:linear-gradient(180deg,#fff, #fbfdff);text-align:center}
+        .stat h3{margin:0;font-size:12px;color:var(--muted)}
+        .stat p{margin:6px 0 0;font-size:18px;font-weight:600}
+        .balance{font-size:20px;font-weight:700;text-align:center;padding:10px 12px;border-radius:8px;background:#0f172a;color:#fff}
+        ul.txns{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+        li.tx{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px;border-radius:8px;border:1px solid #eef2ff}
+        .tx .left{display:flex;gap:10px;align-items:center}
+        .pill{padding:6px 8px;border-radius:8px;font-size:12px;color:#fff}
+        .inc{background:linear-gradient(90deg,#10b981,#34d399)}
+        .exp{background:linear-gradient(90deg,#ff6b6b,#ff9a9a)}
+        .tx small{display:block;color:var(--muted)}
+        .tx button{background:transparent;border:0;color:var(--danger);cursor:pointer}
+        .controls{display:flex;gap:8px}
+        /* Calculator */
+        .calc{display:flex;flex-direction:column;gap:12px}
+        .calc-screen{background:#0b1220;color:#e6edf3;padding:12px;border-radius:8px;text-align:right;font-size:20px;font-weight:700}
+        .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+        .key{padding:14px;border-radius:8px;background:#f8fafc;border:1px solid #e6eef8;text-align:center;cursor:pointer;user-select:none}
+        .key.operator{background:#0f172a;color:#fff}
+        .key.equal{grid-column:span 2;background:linear-gradient(90deg,var(--accent),#ff8a8a);color:#fff}
+        footer{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+        @media(max-width:900px){.wrap{grid-template-columns:1fr;}}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div>
+            <header>
+                <h1>Bank App — Income & Expense Tracker</h1>
+                <div style="color:var(--muted);font-size:13px">Simple demo • Data saved locally</div>
+            </header>
+
+            <section class="card bank">
+                <form id="txnForm" class="row" onsubmit="return false;">
+                    <input id="desc" type="text" placeholder="Description (e.g., Salary, Rent)" required />
+                    <input id="amt" type="number" step="0.01" placeholder="Amount" required />
+                    <select id="type" aria-label="type">
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                    <button id="addBtn">Add</button>
+                </form>
+
+                <div class="totals">
+                    <div class="stat">
+                        <h3>Total Income</h3>
+                        <p id="totalIncome">0.00</p>
+                    </div>
+                    <div class="stat">
+                        <h3>Total Expense</h3>
+                        <p id="totalExpense">0.00</p>
+                    </div>
+                    <div style="flex:0.8">
+                        <div class="balance">
+                            Balance
+                            <div id="balance" style="font-size:16px;margin-top:6px">0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+                    <h3 style="margin:0;font-size:14px">Transactions</h3>
+                    <div class="controls">
+                        <button id="export" class="ghost" title="Export JSON">Export</button>
+                        <button id="clearAll" class="ghost">Clear All</button>
+                    </div>
+                </div>
+
+                <ul id="txList" class="txns"></ul>
+            </section>
+        </div>
+
+        <aside>
+            <section class="card calc">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <h2 style="margin:0;font-size:16px">Calculator (Part-2)</h2>
+                    <div style="color:var(--muted);font-size:12px">Quick math</div>
+                </div>
+
+                <div id="calcScreen" class="calc-screen">0</div>
+
+                <div class="keys">
+                    <div class="key" data-key="7">7</div>
+                    <div class="key" data-key="8">8</div>
+                    <div class="key" data-key="9">9</div>
+                    <div class="key operator" data-key="/">÷</div>
+
+                    <div class="key" data-key="4">4</div>
+                    <div class="key" data-key="5">5</div>
+                    <div class="key" data-key="6">6</div>
+                    <div class="key operator" data-key="*">×</div>
+
+                    <div class="key" data-key="1">1</div>
+                    <div class="key" data-key="2">2</div>
+                    <div class="key" data-key="3">3</div>
+                    <div class="key operator" data-key="-">−</div>
+
+                    <div class="key" data-key="0">0</div>
+                    <div class="key" data-key=".">.</div>
+                    <div class="key" data-key="(">(</div>
+                    <div class="key" data-key=")">)</div>
+
+                    <div class="key" id="clearCalc">C</div>
+                    <div class="key operator" data-key="+">+</div>
+                    <div class="key equal" id="evaluate" style="grid-column:span 2">=</div>
+                </div>
+
+                <footer>Tip: Use calculator to compute values before adding transactions.</footer>
+            </section>
+        </aside>
+    </div>
+
+    <script>
+        // Small, self-contained bank app + calculator
+        (function(){
+            const LS_KEY = 'bank_txns_v1';
+            const $ = id => document.getElementById(id);
+
+            let txns = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+
+            const desc = $('desc'), amt = $('amt'), type = $('type'), addBtn = $('addBtn');
+            const txList = $('txList'), totalIncome = $('totalIncome'), totalExpense = $('totalExpense'), balanceEl = $('balance');
+            const clearAll = $('clearAll'), exportBtn = $('export');
+
+            function save(){
+                localStorage.setItem(LS_KEY, JSON.stringify(txns));
+            }
+
+            function formatMoney(n){
+                return Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+            }
+
+            function render(){
+                txList.innerHTML = '';
+                let inc = 0, exp = 0;
+                txns.slice().reverse().forEach(t=>{
+                    const li = document.createElement('li');
+                    li.className = 'tx';
+                    const left = document.createElement('div'); left.className = 'left';
+                    const pill = document.createElement('div');
+                    pill.className = 'pill ' + (t.type==='income'?'inc':'exp');
+                    pill.textContent = t.type==='income'?'+':'−';
+                    const info = document.createElement('div');
+                    info.innerHTML = `<strong>${escapeHtml(t.desc)}</strong><br><small>${new Date(t.at).toLocaleString()}</small>`;
+                    left.appendChild(pill); left.appendChild(info);
+
+                    const right = document.createElement('div');
+                    right.innerHTML = `<div style="text-align:right"><span style="font-weight:700">${t.type==='income'?'+':'−'}${formatMoney(t.amount)}</span></div><div style="margin-top:6px"><button data-id="${t.id}">Delete</button></div>`;
+
+                    li.appendChild(left); li.appendChild(right);
+                    txList.appendChild(li);
+
+                    if(t.type==='income') inc += Number(t.amount);
+                    else exp += Number(t.amount);
+                });
+
+                totalIncome.textContent = formatMoney(inc);
+                totalExpense.textContent = formatMoney(exp);
+                balanceEl.textContent = formatMoney(inc - exp);
+
+                // attach delete handlers
+                txList.querySelectorAll('button[data-id]').forEach(btn=>{
+                    btn.addEventListener('click', e=>{
+                        const id = btn.getAttribute('data-id');
+                        txns = txns.filter(t=>t.id !== id);
+                        save(); render();
+                    });
+                });
+            }
+
+            function addTxn(d, a, tp){
+                const id = Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+                txns.push({id, desc: d, amount: Number(a), type: tp, at: Date.now()});
+                save(); render();
+            }
+
+            addBtn.addEventListener('click', ()=>{
+                const d = desc.value.trim(); const a = parseFloat(amt.value);
+                if(!d){ desc.focus(); return; }
+                if(!(a>0)){ amt.focus(); return; }
+                addTxn(d, a, type.value);
+                desc.value = ''; amt.value = ''; desc.focus();
+            });
+
+            clearAll.addEventListener('click', ()=>{
+                if(confirm('Clear all transactions?')){ txns = []; save(); render(); }
+            });
+
+            exportBtn.addEventListener('click', ()=>{
+                const dataStr = JSON.stringify(txns, null, 2);
+                const blob = new Blob([dataStr], {type:'application/json'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'transactions.json'; a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // small helper to avoid HTML injection in list
+            function escapeHtml(s){
+                return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+            }
+
+            render();
+
+            // Calculator logic
+            const calcScreen = $('calcScreen');
+            let expr = '';
+
+            function updateCalc(){ calcScreen.textContent = expr || '0'; }
+
+            document.querySelectorAll('.key').forEach(k=>{
+                k.addEventListener('click', ()=>{
+                    const key = k.dataset.key;
+                    if(!key) return;
+                    expr += key;
+                    updateCalc();
+                });
+            });
+
+            $('clearCalc').addEventListener('click', ()=>{
+                expr = ''; updateCalc();
+            });
+
+            $('evaluate').addEventListener('click', ()=>{
+                if(!expr) return;
+                // Replace display characters if any (× ÷ −) - we used symbols visually only for keys but data-key uses operators.
+                try{
+                    // use Function to evaluate expression
+                    const safe = expr.replace(/[^0-9+\-*/().,%\s]/g, '');
+                    // disallow empty or malformed input
+                    const val = Function('"use strict";return (' + safe + ')')();
+                    expr = (typeof val === 'number' && isFinite(val)) ? String(+val.toFixed(10)).replace(/\.?0+$/,'') : '';
+                    updateCalc();
+                }catch(e){
+                    expr = ''; calcScreen.textContent = 'Error';
+                    setTimeout(()=>updateCalc(),800);
+                }
+            });
+
+            // Keyboard support for calculator and quick add amount via numpad (Enter to evaluate, Ctrl+Enter to add transaction)
+            window.addEventListener('keydown', (e)=>{
+                // Calculator input: numbers and operators
+                if((/^[0-9+\-*/().]$/).test(e.key)){
+                    expr += e.key; updateCalc(); e.preventDefault();
+                } else if(e.key === 'Enter'){
+                    if(e.ctrlKey){
+                        // Ctrl+Enter -> add transaction with calculator result
+                        const value = parseFloat(calcScreen.textContent.replace(/,/g,''));
+                        if(value && desc.value.trim()){
+                            addTxn(desc.value.trim(), value, type.value);
+                            desc.value=''; amt.value=''; expr=''; updateCalc();
+                        }
+                    } else {
+                        // Enter -> evaluate calculator
+                        $('evaluate').click();
+                    }
+                    e.preventDefault();
+                } else if(e.key === 'Backspace'){
+                    expr = expr.slice(0,-1); updateCalc();
+                } else if(e.key === 'c' && (e.ctrlKey || e.metaKey)){
+                    expr=''; updateCalc();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
